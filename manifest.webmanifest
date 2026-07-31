@@ -1,0 +1,14 @@
+{
+  "name": "Scanly — QR & barcode scanner",
+  "short_name": "Scanly",
+  "description": "A fast, private QR code and barcode scanner.",
+  "version": "1.0.1.1646",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#08111f",
+  "theme_color": "#08111f",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

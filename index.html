@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08111f" />
+  <meta name="description" content="A fast, private QR code and barcode scanner for your phone." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Scanly — QR & barcode scanner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08111f;
+      --panel: rgba(18, 31, 51, .8);
+      --panel-solid: #111e31;
+      --text: #f6f8fb;
+      --muted: #9daabe;
+      --line: rgba(255, 255, 255, .1);
+      --accent: #65e8b1;
+      --accent-strong: #3fd59a;
+      --danger: #ff8d8d;
+      --shadow: 0 24px 80px rgba(0, 0, 0, .32);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; overflow-y: auto; background: var(--bg); }
+    body {
+      min-height: 100svh;
+      overflow-y: auto;
+      margin: 0;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% -12%, #20385d 0, transparent 42%), var(--bg);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(100%, 560px); min-height: 100svh; margin: 0 auto; padding: 16px 14px max(24px, env(safe-area-inset-bottom)); }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(101,232,177,.45); border-radius: 11px; color: var(--accent); background: rgba(101,232,177,.08); }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font-size: 18px; font-weight: 760; letter-spacing: -.03em; }
+    .version { margin-left: 4px; color: var(--muted); font-size: 9px; font-weight: 600; letter-spacing: .02em; }
+    .header-tools { display: flex; align-items: center; gap: 12px; }
+    .language-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: rgba(18, 31, 51, .72); }
+    .language-toggle button { min-width: 34px; padding: 5px 6px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 700; }
+    .language-toggle button[aria-pressed="true"] { color: #062619; background: var(--accent); }
+    h1 { margin: 0; font-size: clamp(25px, 6.5vw, 34px); line-height: 1.04; letter-spacing: -.055em; }
+    .intro { margin: 7px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .scanner-card { position: relative; overflow: hidden; aspect-ratio: 1 / .88; min-height: 250px; max-height: 58vh; border: 1px solid var(--line); border-radius: 22px; background: #050b14; box-shadow: var(--shadow); }
+    .camera { width: 100%; height: 100%; object-fit: cover; display: block; background: linear-gradient(140deg, #142943, #07101d 55%, #0d352f); }
+    .camera-placeholder { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px; text-align: center; background: linear-gradient(145deg, rgba(15, 33, 54, .96), rgba(5, 11, 20, .96)); }
+    .camera-placeholder[hidden] { display: none; }
+    .placeholder-content { max-width: 260px; }
+    .scan-symbol { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; color: var(--accent); background: rgba(101,232,177,.12); }
+    .scan-symbol svg { width: 35px; height: 35px; }
+    .placeholder-content strong { display: block; margin-bottom: 7px; font-size: 16px; }
+    .placeholder-content span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .scan-frame { position: absolute; inset: 13%; border: 2px solid var(--accent); border-radius: 17px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .27), 0 0 24px rgba(101, 232, 177, .2); pointer-events: none; }
+    .scan-frame::after { content: ""; position: absolute; top: 8%; left: 5%; right: 5%; height: 2px; background: var(--accent); box-shadow: 0 0 13px 2px var(--accent); animation: scan 2.4s ease-in-out infinite; }
+    @keyframes scan { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(270px); opacity: 1; } }
+    .scan-status { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #dce7e5; font-size: 12px; text-shadow: 0 1px 5px #000; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 45px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 13px; color: var(--text); background: var(--panel); transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+    .button:hover { border-color: rgba(101,232,177,.5); background: rgba(26, 47, 72, .95); }
+    .button:active { transform: scale(.98); }
+    .button.primary { border-color: transparent; color: #062619; font-weight: 750; background: var(--accent); }
+    .button.primary:hover { background: var(--accent-strong); }
+    .button[aria-disabled="true"] { cursor: not-allowed; opacity: .45; pointer-events: none; }
+    .button svg { width: 18px; height: 18px; flex: 0 0 auto; }
+    .hint { margin: 8px 0 0; color: var(--muted); text-align: center; font-size: 10px; }
+    .result { margin-top: 14px; padding: 13px; border: 1px solid rgba(101,232,177,.22); border-radius: 17px; background: linear-gradient(145deg, rgba(26, 57, 61, .72), rgba(15, 29, 43, .82)); animation: rise .3s ease-out; }
+    .result[hidden] { display: none; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .result-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .result-type { color: var(--muted); font-size: 10px; letter-spacing: 0; text-transform: none; }
+    .result-value { max-height: 72px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0 0 10px; color: #fff; font-size: 14px; line-height: 1.35; word-break: break-word; }
+    .result-actions { display: flex; gap: 9px; }
+    .result-actions .button { flex: 1; min-height: 38px; padding: 7px 8px; font-size: 12px; }
+    .message { min-height: 16px; margin: 9px 4px 0; color: var(--muted); text-align: center; font-size: 11px; line-height: 1.3; }
+    .message.error { color: var(--danger); }
+    input[type="file"] { display: none; }
+    @media (min-width: 540px) { .app { padding-top: 28px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 8h3v3H8zM13 13h3v3h-3z"/></svg></span><span class="brand-name">Scanly</span><span id="appVersion" class="version"></span></div>
+      <div class="header-tools"><div class="language-toggle" aria-label="Language"><button id="englishButton" type="button" aria-pressed="true">EN</button><button id="traditionalChineseButton" type="button" aria-pressed="false">繁中</button></div></div>
+    </header>
+
+    <h1><span data-i18n="headline1">Scan anything.</span> <span style="color:var(--accent)" data-i18n="headline2">Go anywhere.</span></h1>
+    <p class="intro" data-i18n="intro">Point your camera at a code. Nothing is uploaded.</p>
+
+    <section class="scanner-card" aria-label="Camera scanner" data-i18n-attr="aria-label:cameraScanner">
+      <video id="camera" class="camera" autoplay muted playsinline hidden></video>
+      <div id="placeholder" class="camera-placeholder">
+        <div class="placeholder-content">
+          <div class="scan-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 8h3v3H8zM13 13h3v3h-3z"/></svg></div>
+          <strong data-i18n="cameraReady">Camera is ready</strong><span data-i18n="cameraReadyHint">Tap “Start camera” and hold a code inside the frame.</span>
+        </div>
+      </div>
+      <div class="scan-frame" aria-hidden="true"></div>
+      <div id="scanStatus" class="scan-status" data-i18n="readyToScan">Ready to scan</div>
+    </section>
+
+    <div class="controls">
+      <button id="startButton" class="button primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 8 3-3 3 3M18 5v8a6 6 0 0 1-6 6H6"/><path d="m9 16-3 3-3-3M6 19v-8a6 6 0 0 1 6-6h6"/></svg><span data-i18n="startCamera">Start camera</span></button>
+      <label class="button" for="imageInput"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-4.5-4.5L8 19"/></svg><span data-i18n="choosePhoto">Choose a photo</span></label>
+      <input id="imageInput" type="file" accept="image/*" />
+    </div>
+    <p class="hint" data-i18n="hint">Works with QR codes, URLs, Wi-Fi codes, contact cards, and more.</p>
+
+    <section id="result" class="result" hidden aria-live="polite">
+      <div class="result-label"><span data-i18n="detectedContent">Detected content</span><span id="resultType" class="result-type">Code</span></div>
+      <p id="resultValue" class="result-value"></p>
+      <div class="result-actions"><a id="openButton" class="button primary" href="#" target="_blank" rel="noopener noreferrer external" aria-disabled="true" tabindex="-1"><span data-i18n="openLink">Open link</span></a><button id="copyButton" class="button" type="button"><span data-i18n="copyContent">Copy content</span></button></div>
+    </section>
+    <p id="message" class="message" role="status"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script>
+    (() => {
+      const camera = document.querySelector('#camera');
+      const placeholder = document.querySelector('#placeholder');
+      const startButton = document.querySelector('#startButton');
+      const imageInput = document.querySelector('#imageInput');
+      const result = document.querySelector('#result');
+      const resultValue = document.querySelector('#resultValue');
+      const resultType = document.querySelector('#resultType');
+      const openButton = document.querySelector('#openButton');
+      const copyButton = document.querySelector('#copyButton');
+      const message = document.querySelector('#message');
+      const scanStatus = document.querySelector('#scanStatus');
+      const appVersion = document.querySelector('#appVersion');
+      const englishButton = document.querySelector('#englishButton');
+      const traditionalChineseButton = document.querySelector('#traditionalChineseButton');
+      const translations = {
+        en: {
+          headline1: 'Scan anything.', headline2: 'Go anywhere.', intro: 'Point your camera at a code. Nothing is uploaded.', cameraScanner: 'Camera scanner', cameraReady: 'Camera is ready', cameraReadyHint: 'Tap “Start camera” and hold a code inside the frame.', readyToScan: 'Ready to scan', startCamera: 'Start camera', stopCamera: 'Stop camera', choosePhoto: 'Choose a photo', hint: 'Works with QR codes, URLs, Wi-Fi codes, contact cards, and more.', detectedContent: 'Detected content', openLink: 'Open link', copyContent: 'Copy content', copied: 'Copied!',
+          linkMessage: 'This looks like a link. Open it or copy it below.', contentMessage: 'Content detected. You can copy it below.', looking: 'Looking for a code…', scanningPhoto: 'Scanning photo…', cameraUnsupported: 'Camera access is not supported in this browser. Choose a photo instead.', permissionDenied: 'Camera permission was denied. You can choose a photo instead.', cameraFailed: 'Could not start the camera. Please try again.', libraryFailed: 'Scanner library could not load. Please choose a photo or refresh.', noCode: 'No QR code or barcode found in that photo.', clipboardFailed: 'Could not access the clipboard. Select the content manually to copy it.'
+        },
+        zh: {
+          headline1: '掃描任何內容。', headline2: '前往無限可能。', intro: '將相機對準條碼。所有內容都不會上傳。', cameraScanner: '相機掃描器', cameraReady: '相機已準備就緒', cameraReadyHint: '點選「開始相機」，將條碼置於框線內。', readyToScan: '準備掃描', startCamera: '開始相機', stopCamera: '停止相機', choosePhoto: '選擇照片', hint: '支援 QR Code、網址、Wi-Fi、聯絡人名片等內容。', detectedContent: '偵測到的內容', openLink: '開啟連結', copyContent: '複製內容', copied: '已複製！',
+          linkMessage: '這看起來是一個連結。你可以開啟或複製它。', contentMessage: '已偵測到內容。你可以複製它。', looking: '正在尋找條碼…', scanningPhoto: '正在掃描照片…', cameraUnsupported: '此瀏覽器不支援相機功能，請改用選擇照片。', permissionDenied: '相機權限被拒絕，請改用選擇照片。', cameraFailed: '無法啟動相機，請再試一次。', libraryFailed: '掃描元件載入失敗，請選擇照片或重新整理。', noCode: '在這張照片中找不到 QR Code 或條碼。', clipboardFailed: '無法使用剪貼簿，請手動選取內容後複製。'
+        }
+      };
+      const savedLanguage = localStorage.getItem('scanly-language');
+      let language = savedLanguage === 'zh' || savedLanguage === 'en' ? savedLanguage : ((navigator.languages || [navigator.language]).some(value => value?.toLowerCase().startsWith('zh')) ? 'zh' : 'en');
+      const t = key => translations[language][key] || translations.en[key] || key;
+      const syncAppVersion = (manifest, worker) => {
+        if (!manifest.version || !worker) return Promise.resolve();
+        appVersion.textContent = `v${manifest.version}`;
+        const syncedKey = `scanly-version-synced-${manifest.version}`;
+        if (sessionStorage.getItem(syncedKey)) return Promise.resolve();
+        return new Promise(resolve => {
+          let settled = false;
+          const finish = () => { if (settled) return false; settled = true; navigator.serviceWorker.removeEventListener('message', onMessage); return true; };
+          const onMessage = event => {
+            if (event.data?.type !== 'VERSION_SYNCED' || event.data.version !== manifest.version) return;
+            if (!finish()) return;
+            sessionStorage.setItem(syncedKey, 'true');
+            window.location.reload();
+          };
+          navigator.serviceWorker.addEventListener('message', onMessage);
+          setTimeout(() => { if (finish()) resolve(); }, 1500);
+          worker.postMessage({ type: 'SYNC_VERSION', version: manifest.version });
+        });
+      };
+      const updateLanguage = nextLanguage => {
+        language = nextLanguage;
+        localStorage.setItem('scanly-language', language);
+        document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
+        document.title = language === 'zh' ? 'Scanly — QR Code 與條碼掃描器' : 'Scanly — QR & barcode scanner';
+        document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
+        document.querySelectorAll('[data-i18n-attr]').forEach(element => element.dataset.i18nAttr.split(',').forEach(pair => { const [attribute, key] = pair.split(':'); element.setAttribute(attribute, t(key)); }));
+        englishButton.setAttribute('aria-pressed', String(language === 'en'));
+        traditionalChineseButton.setAttribute('aria-pressed', String(language === 'zh'));
+        if (!stream && !result.hidden) setMessage(isUrl(resultValue.textContent) ? t('linkMessage') : t('contentMessage'));
+        syncCameraUi();
+        if (copyButton.textContent.trim() !== t('copied')) copyButton.querySelector('[data-i18n]').textContent = t('copyContent');
+      };
+      let stream;
+      let detector;
+      let zxingReader;
+      let lastValue = '';
+
+      const setMessage = (text, error = false) => { message.textContent = text; message.className = `message${error ? ' error' : ''}`; };
+      const syncCameraUi = () => {
+        startButton.querySelector('[data-i18n]').textContent = t(stream ? 'stopCamera' : 'startCamera');
+        scanStatus.textContent = t(stream ? 'looking' : result.hidden ? 'readyToScan' : 'detectedContent');
+      };
+      const isUrl = value => { try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol); } catch { return false; } };
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      const externalHref = value => {
+        const url = new URL(value);
+        if (!isAndroid) return url.href;
+        const target = `${url.host}${url.pathname}${url.search}${url.hash ? `%23${encodeURIComponent(url.hash.slice(1))}` : ''}`;
+        return `intent://${target}#Intent;scheme=${url.protocol.slice(0, -1)};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+      };
+      const createDetector = () => {
+        if (!('BarcodeDetector' in window)) return null;
+        try { return new BarcodeDetector({ formats: ['qr_code', 'aztec', 'code_128', 'code_39', 'code_93', 'data_matrix', 'ean_13', 'ean_8', 'itf', 'pdf417', 'upc_a', 'upc_e'] }); } catch { return null; }
+      };
+      const stopCamera = () => { if (stream) stream.getTracks().forEach(track => track.stop()); stream = null; camera.srcObject = null; camera.hidden = true; placeholder.hidden = false; syncCameraUi(); };
+
+      function showResult(value, format = 'Code') {
+        if (!value || value === lastValue) return;
+        lastValue = value;
+        resultValue.textContent = value;
+        resultType.textContent = format.replaceAll('_', ' ');
+        const link = isUrl(value);
+        openButton.href = link ? externalHref(value) : '#';
+        openButton.setAttribute('aria-disabled', String(!link));
+        openButton.tabIndex = link ? 0 : -1;
+        result.hidden = false;
+        scanStatus.textContent = t('detectedContent');
+        setMessage(isUrl(value) ? t('linkMessage') : t('contentMessage'));
+        if (navigator.vibrate) navigator.vibrate(100);
+        stopCamera();
+      }
+
+      async function startCamera() {
+        if (!navigator.mediaDevices?.getUserMedia) { setMessage(t('cameraUnsupported'), true); return; }
+        try {
+          lastValue = '';
+          result.hidden = true;
+          setMessage('');
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          camera.srcObject = stream;
+          camera.hidden = false;
+          placeholder.hidden = true;
+          syncCameraUi();
+          await camera.play();
+          detector = createDetector();
+          if (detector) {
+            const scan = async () => {
+              if (!stream) return;
+              try { const codes = await detector.detect(camera); if (codes.length) { showResult(codes[0].rawValue, codes[0].format); return; } } catch { /* Try again on the next frame. */ }
+              requestAnimationFrame(scan);
+            };
+            scan();
+          } else if (window.ZXing) {
+            zxingReader = new ZXing.BrowserMultiFormatReader();
+            zxingReader.decodeFromVideoElement(camera, (error, decoded) => { if (decoded) showResult(decoded.getText(), decoded.getBarcodeFormat()); });
+          } else { setMessage(t('libraryFailed'), true); }
+        } catch (error) {
+          stopCamera();
+          setMessage(error.name === 'NotAllowedError' ? t('permissionDenied') : t('cameraFailed'), true);
+        }
+      }
+
+      async function scanImage(file) {
+        if (!file) return;
+        setMessage(t('scanningPhoto'));
+        const image = new Image();
+        image.onload = async () => {
+          try {
+            detector ||= createDetector();
+            if (detector) {
+              const codes = await detector.detect(image);
+              if (codes.length) { showResult(codes[0].rawValue, codes[0].format); return; }
+            }
+            if (window.ZXing) {
+              zxingReader ||= new ZXing.BrowserMultiFormatReader();
+              const decoded = await zxingReader.decodeFromImageElement(image);
+              if (decoded) { showResult(decoded.getText(), decoded.getBarcodeFormat()); return; }
+            }
+            setMessage(t('noCode'), true);
+          } catch { setMessage(t('noCode'), true); }
+          URL.revokeObjectURL(image.src);
+        };
+        image.src = URL.createObjectURL(file);
+      }
+
+      englishButton.addEventListener('click', () => updateLanguage('en'));
+      traditionalChineseButton.addEventListener('click', () => updateLanguage('zh'));
+      startButton.addEventListener('click', () => stream ? stopCamera() : startCamera());
+      imageInput.addEventListener('change', event => { stopCamera(); scanImage(event.target.files[0]); event.target.value = ''; });
+      openButton.addEventListener('click', event => { if (openButton.getAttribute('aria-disabled') === 'true') event.preventDefault(); });
+      copyButton.addEventListener('click', async () => { try { await navigator.clipboard.writeText(resultValue.textContent); copyButton.querySelector('[data-i18n]').textContent = t('copied'); setTimeout(() => { copyButton.querySelector('[data-i18n]').textContent = t('copyContent'); }, 1500); } catch { setMessage(t('clipboardFailed'), true); } });
+      window.addEventListener('pagehide', stopCamera);
+      updateLanguage(language);
+      const initialize = async () => {
+        if ('serviceWorker' in navigator) {
+          try {
+            const registration = await navigator.serviceWorker.register('sw.js');
+            await registration.update();
+            const response = await fetch('manifest.webmanifest', { cache: 'no-store' });
+            await syncAppVersion(await response.json(), navigator.serviceWorker.controller || registration.active);
+          } catch { /* Camera startup should not depend on service-worker availability. */ }
+        }
+        startCamera();
+      };
+      initialize();
+    })();
+  </script>
+</body>
+</html>
