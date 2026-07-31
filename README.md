@@ -2,7 +2,7 @@
 
 A fast, private QR code and barcode scanner that runs in the browser.
 
-This project was created with GitHub Copilot, using GPT as the AI assistant.
+This project was created with GitHub Copilot, using GPT/Grok as the AI assistant.
 
 ## Features
 
@@ -11,8 +11,9 @@ This project was created with GitHub Copilot, using GPT as the AI assistant.
 - Open detected HTTP(S) links or copy any decoded content.
 - English and Traditional Chinese language support.
 - Installable Progressive Web App (PWA).
-- Offline app-shell caching through a service worker.
+- Offline app-shell caching through a service worker, including decoder scripts after the first online visit.
 - Camera data is processed locally and is not uploaded by the app.
+- iPhone Safari and Home Screen support, with live scanning first when available and native camera capture fallback when required.
 
 ## Usage
 
@@ -29,11 +30,11 @@ No build step or package installation is required. Serve the project directory w
 
 ## Browser support
 
-Scanly uses the native `BarcodeDetector` API when available and falls back to the ZXing browser library loaded from jsDelivr. A browser must support camera access through `getUserMedia` to use live scanning.
+Scanly uses the native `BarcodeDetector` API when available, then the jsQR decoder for QR codes, and finally the ZXing browser library loaded from jsDelivr. Browsers with `getUserMedia` support can use live scanning. On iPhone Safari, live scanning is tried where the API exists. Installed Home Screen apps and devices that block live camera open the native camera capture sheet from **Start camera**. iOS Home Screen icons come from `apple-touch-icon.png` (180×180), not only the web app manifest.
 
 ## Privacy
 
-Scanly does not upload camera frames or selected images. Camera and image decoding happen in the browser. Network requests are limited to the app assets, the manifest/service worker, and the ZXing fallback library when it is needed.
+Scanly does not upload camera frames or selected images. Camera and image decoding happen in the browser. Network requests are limited to the app assets, the manifest/service worker, and the jsQR/ZXing decoder scripts on first load so the service worker can cache them for offline use.
 
 ## Project files
 
