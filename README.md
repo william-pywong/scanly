@@ -7,6 +7,7 @@ This project was created with GitHub Copilot, using GPT/Grok as the AI assistant
 ## Features
 
 - Scan QR codes and common 1D/2D barcode formats with the device camera.
+- Animated scan guide shows where to position a code in the camera view.
 - Scan codes from an uploaded image.
 - Open detected HTTP(S) links or copy any decoded content.
 - English and Traditional Chinese language support.

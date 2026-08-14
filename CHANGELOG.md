@@ -2,6 +2,10 @@
 
 All notable changes to Scanly are documented here.
 
+## [1.0.3] - 2026-08-14
+
+- Fixed the scan guide animation so the scanning line travels across the frame correctly.
+
 ## [1.0.2] - 2026-07-31
 
 - Improved camera startup and scanning behavior on iPhone Safari and installed Home Screen PWAs.
